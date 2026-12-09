@@ -102,13 +102,14 @@ nav button.on{color:var(--ac);background:none;font-weight:700}
       <div class="row"><button id="y">أيوه</button><button id="n">لأ</button></div>
       <div id="durbox" class="hide"><p class="mu" style="margin:10px 0 4px">مدتها</p>
         <div class="row"><button data-d="less_half">أقل من نص ساعة</button><button data-d="half">نص ساعة</button><button data-d="more_half">أكتر من نص ساعة</button></div></div></div>
-    <div class="cd"><h2>قراءتك وصلت لفين؟</h2><input id="rd"></div>
+    <div class="cd"><h2>قراءتك وصلت لفين؟</h2><input id="rd"><p class="mu" style="margin:4px 0 0">بتتحفظ في «القراءات» ليك لوحدك</p></div>
     <div class="cd"><h2>حابب تشارك بآية أو فكرة؟</h2><textarea id="nt"></textarea>
-      <div class="row"><button id="sh">أشارك الناس</button><button id="pv">أحتفظ بها لنفسي</button></div></div>
+      <div class="row"><button id="sh">مشاركة للمجتمع</button><button id="pv">لنفسي</button></div></div>
     <p class="mu" id="smsg" style="text-align:center"></p>
     <button class="pri" id="save" style="width:100%">حفظ</button>
   </div>
   <div id="t-feed" class="hide"><h1>المجتمع</h1><div id="feed"></div></div>
+  <div id="t-reads" class="hide"><h1>القراءات</h1><div id="reads"></div></div>
   <div id="t-hist" class="hide"><h1>سجلي</h1><div id="hist"></div></div>
   <div id="t-mem" class="hide"><h1>الأعضاء</h1><div id="mem"></div></div>
   <div id="t-adm" class="hide">
@@ -117,9 +118,15 @@ nav button.on{color:var(--ac);background:none;font-weight:700}
       <input id="an" placeholder="الاسم"><input id="ap" placeholder="رقم التليفون مع كود الدولة" dir="ltr" inputmode="numeric"><input id="aw" placeholder="باسورد مبدئي" dir="ltr">
       <p class="err" id="amsg"></p><button class="pri" id="aadd" style="width:100%">إضافة</button></div>
     <div class="cd"><h2>المسؤولون</h2><p class="mu">عيّن عضو كمسؤول، أو الغي صلاحية مسؤول.</p><div id="admroles"></div><p class="err" id="rolemsg"></p></div>
-    <div class="cd"><h2>باسورد جديد لعضو</h2><div id="admlist"></div></div>
+    <div class="cd hide" id="editbox"><h2>تعديل بيانات عضو</h2>
+      <input id="en" placeholder="الاسم"><input id="ep" placeholder="رقم التليفون مع كود الدولة" dir="ltr" inputmode="numeric">
+      <p class="mu">تغيير رقم التليفون بيغيّر رقم دخول العضو.</p>
+      <p class="err" id="emsg"></p>
+      <div class="row"><button class="pri" id="esave">حفظ التعديل</button><button id="ecancel">إلغاء</button></div></div>
+    <div class="cd"><h2>إدارة الأعضاء</h2><div id="admlist"></div><p class="err" id="lmsg"></p></div>
     <div class="cd"><h2>تقرير الشهر</h2><input type="month" id="mo" dir="ltr"><button class="pri" id="rep" style="width:100%;margin-top:6px">تحميل التقرير (Excel)</button><p class="mu" id="rmsg"></p></div>
   </div>
+  <p style="text-align:center"><button id="pwtog" style="margin-top:14px">تغيير الباسورد</button> <button id="out" style="margin-top:14px">تسجيل خروج</button></p>
   <!-- CHANGE OWN PASSWORD -->
   <div class="cd hide" id="pwbox" style="margin-top:14px">
     <h2>تغيير الباسورد</h2>
@@ -129,18 +136,19 @@ nav button.on{color:var(--ac);background:none;font-weight:700}
     <p class="err" id="pwmsg"></p>
     <button class="pri" id="pwok" style="width:100%">حفظ الباسورد الجديد</button>
   </div>
-  <p style="text-align:center"><button id="pwtog" style="margin-top:14px">تغيير الباسورد</button> <button id="out" style="margin-top:14px">تسجيل خروج</button></p>
 </section>
 </main>
 <nav id="nav" class="hide">
   <button data-t="today" class="on">اليوم</button>
   <button data-t="feed">المجتمع<span class="bdg hide" id="bdg"></span></button>
+  <button data-t="reads">القراءات</button>
   <button data-t="hist">سجلي</button>
   <button data-t="mem">الأعضاء</button>
   <button data-t="adm" id="admtab" class="hide">المسؤول</button>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 /* ===== CONFIG ===== */
 const URL_='https://kivgcnkeckzpslaqmimd.supabase.co';
@@ -219,7 +227,10 @@ $('#login').onclick=async()=>{
 $('#out').onclick=async()=>{await SB.auth.signOut();location.reload()};
 
 /* ===== CHANGE OWN PASSWORD ===== */
-$('#pwtog').onclick=()=>{$('#pwbox').classList.toggle('hide');$('#pwmsg').textContent=''};
+$('#pwtog').onclick=()=>{
+  const b=$('#pwbox');b.classList.toggle('hide');$('#pwmsg').textContent='';
+  if(!b.classList.contains('hide'))setTimeout(()=>{b.scrollIntoView({behavior:'smooth',block:'center'});$('#pw0').focus()},50);
+};
 $('#pwok').onclick=async()=>{
   const m=$('#pwmsg'),old=$('#pw0').value.trim(),n1=$('#pw1').value.trim(),n2=$('#pw2').value.trim();
   m.textContent='';
@@ -230,13 +241,13 @@ $('#pwok').onclick=async()=>{
   $('#pwok').disabled=true;
   try{
     const {error:e1}=await SB.auth.signInWithPassword({email:me.email,password:old});
-    if(e1){m.textContent='الباسورد الحالي غلط';return}
+    if(e1){m.textContent=/invalid/i.test(e1.message||'')?'الباسورد الحالي غلط':'تعذر التحقق: '+e1.message;return}
     const {error:e2}=await SB.auth.updateUser({password:n1});
     if(e2){m.textContent='تعذر التغيير: '+e2.message;return}
     $('#pw0').value=$('#pw1').value=$('#pw2').value='';
     $('#pwbox').classList.add('hide');
     alert('تم تغيير الباسورد');
-  }catch(e){m.textContent='تعذر التغيير، جرّب تاني'}
+  }catch(e){m.textContent='تعذر التغيير: '+((e&&e.message)||'جرّب تاني')}
   finally{$('#pwok').disabled=false}
 };
 async function boot(){
@@ -307,8 +318,8 @@ async function start(){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 function go(t){
   document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
-  ['today','feed','hist','mem','adm'].forEach(v=>$('#t-'+v).classList.toggle('hide',v!==t));
-  if(t==='feed')loadFeed();if(t==='hist')loadHist();if(t==='mem')loadMem();if(t==='adm')loadAdm();
+  ['today','feed','reads','hist','mem','adm'].forEach(v=>$('#t-'+v).classList.toggle('hide',v!==t));
+  if(t==='feed')loadFeed();if(t==='reads')loadReads();if(t==='hist')loadHist();if(t==='mem')loadMem();if(t==='adm')loadAdm();
 }
 async function badge(){
   const {data}=await SB.rpc('new_shares_count');const b=$('#bdg');
@@ -349,23 +360,29 @@ $('#save').onclick=async()=>{
   const day=today(),reading=$('#rd').value.trim(),note=$('#nt').value.trim();
   if(needChk&&did===null){m.textContent='اختار أيوه أو لأ';return}
   if(!needChk&&!reading&&!note){m.textContent='اكتب قراءتك أو فكرتك الأول';return}
-  if((reading||note)&&!mode){m.textContent='اختار تشارك ولا تحتفظ بها لنفسك';return}
+  if(note&&!mode){m.textContent='اختار تشارك فكرتك مع المجتمع ولا تحتفظ بها لنفسك';return}
   $('#save').disabled=true;
-  if(needChk){
-    const r=await SB.from('checkins').upsert({user_id:me.id,day,did,duration:did?dur:null},{onConflict:'user_id,day'});
-    if(r.error){m.textContent='تعذر الحفظ، جرّب تاني';$('#save').disabled=false;return}
-  }
-  if(reading||note){
-    await SB.from('private_entries').insert({user_id:me.id,day,...await enc({reading,note,shared:mode==='share'})});
-    if(mode==='share'){
-      const body=[reading&&('القراءة: '+reading),note].filter(Boolean).join('\n');
-      await SB.from('shares').insert({user_id:me.id,body});
+  try{
+    if(needChk){
+      const r=await SB.from('checkins').upsert({user_id:me.id,day,did,duration:did?dur:null},{onConflict:'user_id,day'});
+      if(r.error){m.textContent='تعذر الحفظ، جرّب تاني';return}
     }
-  }
-  m.textContent=mode==='share'&&(reading||note)?'اتحفظت واتشاركت':'اتحفظت';
-  $('#rd').value='';$('#nt').value='';mode=null;
-  setOn('#sh,#pv',()=>false);
-  $('#save').disabled=false;
+    /* القراءة: تتحفظ لوحدها (مشفّرة) في تبويب القراءات ومش بتتشارك */
+    if(reading){
+      const r=await SB.from('private_entries').insert({user_id:me.id,day,...await enc({reading})});
+      if(r.error){m.textContent='تعذر حفظ القراءة، جرّب تاني';return}
+    }
+    /* الفكرة: لنفسي أو للمجتمع */
+    if(note){
+      const r=await SB.from('private_entries').insert({user_id:me.id,day,...await enc({note,shared:mode==='share'})});
+      if(r.error){m.textContent='تعذر حفظ الفكرة، جرّب تاني';return}
+      if(mode==='share')await SB.from('shares').insert({user_id:me.id,body:note});
+    }
+    m.textContent=note&&mode==='share'?'اتحفظت واتشاركت مع المجتمع':'اتحفظت';
+    $('#rd').value='';$('#nt').value='';mode=null;
+    setOn('#sh,#pv',()=>false);
+  }catch(e){m.textContent='تعذر الحفظ، جرّب تاني'}
+  finally{$('#save').disabled=false}
   await loadToday();
 };
 
@@ -386,19 +403,32 @@ async function loadFeed(){
   await SB.rpc('mark_shares_seen');badge();
 }
 async function loadHist(){
-  const {data}=await SB.from('private_entries').select('*').order('created_at',{ascending:false}).limit(100);
-  const h=$('#hist');h.replaceChildren();
-  if(!data||!data.length)h.append(el('p','mu','سجلك فاضي لسه'));
+  const {data}=await SB.from('private_entries').select('*').order('created_at',{ascending:false}).limit(200);
+  const h=$('#hist');h.replaceChildren();let n=0;
   for(const r of data||[]){
-    const c=el('div','cd');c.append(el('div','mu',fmt(r.created_at)));
     try{
       const o=await dec(r);
-      if(o.reading)c.append(el('div','',  'القراءة: '+o.reading));
-      if(o.note)c.append(el('p','body',o.note));
-      if(o.shared)c.append(el('span','mu','اتشاركت'));
-    }catch(e){c.append(el('p','mu','تعذر فتح هذه المحفوظة على هذا الجهاز'))}
-    h.append(c);
+      if(!o.note)continue;
+      const c=el('div','cd');c.append(el('div','mu',fmt(r.created_at)));
+      c.append(el('p','body',o.note));
+      c.append(el('span','mu',o.shared?'اتشاركت مع المجتمع':'لنفسي'));
+      h.append(c);n++;
+    }catch(e){const c=el('div','cd');c.append(el('div','mu',fmt(r.created_at)),el('p','mu','تعذر فتح هذه المحفوظة على هذا الجهاز'));h.append(c);n++}
   }
+  if(!n)h.append(el('p','mu','سجلك فاضي لسه'));
+}
+async function loadReads(){
+  const {data}=await SB.from('private_entries').select('*').order('created_at',{ascending:false}).limit(200);
+  const h=$('#reads');h.replaceChildren();let n=0;
+  for(const r of data||[]){
+    try{
+      const o=await dec(r);
+      if(!o.reading)continue;
+      const c=el('div','cd');c.append(el('div','mu',fmt(r.created_at)),el('div','',o.reading));
+      h.append(c);n++;
+    }catch(e){const c=el('div','cd');c.append(el('div','mu',fmt(r.created_at)),el('p','mu','تعذر فتح هذه المحفوظة على هذا الجهاز'));h.append(c);n++}
+  }
+  if(!n)h.append(el('p','mu','لسه مفيش قراءات محفوظة'));
 }
 function loadMem(){
   const m=$('#mem');m.replaceChildren();
@@ -406,7 +436,7 @@ function loadMem(){
 }
 
 /* ===== ADMIN ===== */
-const call=body=>SB.functions.invoke('member-admin',{body});
+const call=body=>SB.functions.invoke('khalwtak-admin',{body});
 function loadRoles(){
   const box=$('#admroles');box.replaceChildren();$('#rolemsg').textContent='';
   Object.values(members).forEach(p=>{
@@ -429,19 +459,65 @@ function loadRoles(){
     box.append(r);
   });
 }
+async function errOf(data,error){
+  let why=(data&&data.error)||'';
+  if(!why&&error){try{const j=await error.context.json();why=j.error||j.message||''}catch(e){why=error.message||''}}
+  return why;
+}
+let editId=null;
 function loadAdm(){
   loadRoles();
-  const l=$('#admlist');l.replaceChildren();
-  Object.values(members).filter(p=>p.id!==me.id).forEach(p=>{
-    const b=el('button','',p.full_name);b.style.margin='3px';
-    b.onclick=async()=>{
-      const pw=prompt('الباسورد الجديد لـ '+p.full_name);if(!pw)return;
-      const {error}=await call({action:'reset',user_id:p.id,password:pw});
-      alert(error?'تعذر التغيير':'تم تغيير الباسورد');
+  const l=$('#admlist');l.replaceChildren();$('#lmsg').textContent='';
+  Object.values(members).forEach(p=>{
+    const w=el('div');w.style.cssText='padding:8px 0;border-bottom:1px solid var(--ln)';
+    w.append(el('b','',p.full_name));
+    if(p.phone){const x=el('div','mu',p.phone);x.dir='ltr';x.style.textAlign='right';w.append(x)}
+    const r=el('div','row');r.style.marginTop='6px';
+    const bE=el('button','','تعديل');
+    bE.onclick=()=>{
+      editId=p.id;$('#en').value=p.full_name||'';$('#ep').value=p.phone||'';$('#emsg').textContent='';
+      $('#editbox').classList.remove('hide');$('#editbox').scrollIntoView({behavior:'smooth',block:'center'});
     };
-    l.append(b);
+    r.append(bE);
+    if(p.id!==me.id){
+      const bP=el('button','','باسورد');
+      bP.onclick=async()=>{
+        const pw=prompt('الباسورد الجديد لـ '+p.full_name+' (6 على الأقل)');if(!pw)return;
+        if(pw.trim().length<6){alert('الباسورد لازم يكون 6 على الأقل');return}
+        const {data,error}=await call({action:'reset',user_id:p.id,password:pw.trim()});
+        const why=(data&&data.error)||error?await errOf(data,error):'';
+        alert(why?'تعذر التغيير: '+why:'تم تغيير الباسورد');
+      };
+      const bD=el('button','','حذف');bD.style.color='#c0392b';
+      bD.onclick=async()=>{
+        if(!confirm('حذف '+p.full_name+' نهائيًا؟\nهيتمسح حسابه وكل بياناته (التسجيل اليومي والمحفوظات والمشاركات) ومش هيرجع.'))return;
+        if(!confirm('تأكيد أخير: حذف '+p.full_name+'؟'))return;
+        bD.disabled=true;
+        const {data,error}=await call({action:'delete',user_id:p.id});
+        const why=(data&&data.error)||error?await errOf(data,error):'';
+        if(why){$('#lmsg').textContent='تعذر الحذف: '+why;alert('تعذر الحذف: '+why);bD.disabled=false;return}
+        if(editId===p.id)$('#editbox').classList.add('hide');
+        await start();go('adm');
+      };
+      r.append(bP,bD);
+    }
+    w.append(r);l.append(w);
   });
 }
+$('#ecancel').onclick=()=>{editId=null;$('#editbox').classList.add('hide')};
+$('#esave').onclick=async()=>{
+  const m=$('#emsg');m.textContent='';
+  const name=$('#en').value.trim(),phone=$('#ep').value.trim();
+  if(!name){m.textContent='اكتب الاسم';return}
+  $('#esave').disabled=true;
+  try{
+    const {data,error}=await call({action:'update',user_id:editId,name,phone});
+    if(error||(data&&data.error)){m.textContent='تعذر التعديل: '+(await errOf(data,error)||'تأكد من البيانات');return}
+    editId=null;$('#editbox').classList.add('hide');
+    await start();go('adm');
+  }catch(e){m.textContent='تعذر التعديل، جرّب تاني'}
+  finally{$('#esave').disabled=false}
+};
 $('#aadd').onclick=async()=>{
   const m=$('#amsg');m.textContent='';
   const name=$('#an').value.trim(),phone=$('#ap').value.trim(),password=$('#aw').value;
@@ -466,8 +542,18 @@ $('#rep').onclick=async()=>{
     const no=mine.filter(x=>x.did===false).length;
     rows.push([i+1,p.full_name,yes,no,Math.max(days-yes-no,0)]);
   });
-  const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
-  const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='khalwtak-'+mo+'.csv';a.click();
+  if(window.XLSX){
+    /* ملف Excel حقيقي: كل بند في عمود مستقل */
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:5},{wch:28},{wch:8},{wch:8},{wch:16}];
+    const wb=XLSX.utils.book_new();
+    wb.Workbook={Views:[{RTL:true}]};
+    XLSX.utils.book_append_sheet(wb,ws,'التقرير');
+    XLSX.writeFile(wb,'khalwtak-'+mo+'.xlsx');
+  }else{
+    const csv='\ufeffsep=;\r\n'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+    const a=el('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='khalwtak-'+mo+'.csv';a.click();
+  }
   $('#rmsg').textContent='تم تحميل التقرير';
 };
 
